@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoMap — Geography Explorer</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+header {
+  padding: 18px;
+  background: #172438;
+  text-align: center;
+}
+
+header h2 { margin: 0 0 6px; }
+header p { margin: 0; color: #aabbd0; }
+
+.controls {
+  padding: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+input {
+  flex: 1;
+  min-width: 180px;
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid #42536b;
+  background: #25344b;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  padding: 12px 15px;
+  border: none;
+  border-radius: 10px;
+  background: #1685dc;
+  color: white;
+  font-weight: bold;
+}
+
+#map {
+  height: 62vh;
+  min-height: 350px;
+  width: 100%;
+}
+
+#info {
+  padding: 15px;
+  background: #172438;
+  min-height: 85px;
+  line-height: 1.6;
+}
+
+footer {
+  padding: 14px;
+  text-align: center;
+  color: #9eacc0;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>🌍 GeoMap</h2>
+  <p>Әлем және Қазақстан географиялық картасы</p>
+</header>
+
+<div class="controls">
+  <input id="search" placeholder="Қала, ел, өзен немесе тау іздеу...">
+  <button onclick="searchPlace()">🔎 Іздеу</button>
+  <button onclick="worldMap()">🌍 Әлем</button>
+  <button onclick="kazakhstanMap()">🇰🇿 Қазақстан</button>
+</div>
+
+<div id="map"></div>
+
+<div id="info">
+  <b>GeoMap жүйесіне қош келдіңіз!</b><br>
+  Картадан орын таңдаңыз немесе іздеу жолағын пайдаланыңыз.
+</div>
+
+<footer>
+  GeoMap © 2026 | OpenStreetMap
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map('map').setView([48.0196, 66.9237], 4);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  maxZoom: 19
+}).addTo(map);
+
+let marker;
+
+function worldMap() {
+  map.setView([25, 10], 2);
+  document.getElementById('info').innerHTML =
+    '<b>🌍 Әлем картасы</b><br>Әлемнің кез келген аймағын зерттеңіз.';
+}
+
+function kazakhstanMap() {
+  map.setView([48.0196, 66.9237], 5);
+  document.getElementById('info').innerHTML =
+    '<b>🇰🇿 Қазақстан</b><br>Қазақстан аумағын зерттеңіз.';
+}
+
+async function searchPlace() {
+  const query = document.getElementById('search').value.trim();
+
+  if (!query) {
+    alert('Іздеу үшін жердің атауын жазыңыз!');
+    return;
+  }
+
+  document.getElementById('info').innerHTML = '🔎 Ізделуде...';
+
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' +
+      encodeURIComponent(query);
+
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (!data.length) {
+      document.getElementById('info').innerHTML =
+        '❌ Бұл орын табылмады. Басқа атаумен іздеп көріңіз.';
+      return;
+    }
+
+    const place = data[0];
+    const lat = Number(place.lat);
+    const lon = Number(place.lon);
+
+    map.setView([lat, lon], 10);
+
+    if (marker) map.removeLayer(marker);
+
+    marker = L.marker([lat, lon]).addTo(map);
+    marker.bindPopup(place.display_name).openPopup();
+
+    document.getElementById('info').innerHTML =
+      '<b>📍 ' + escapeHTML(place.name || query) + '</b><br>' +
+      'Координаттары: ' + lat.toFixed(5) + ', ' +
+      lon.toFixed(5) + '<br>' +
+      '<small>' + escapeHTML(place.display_name) + '</small>';
+
+  } catch (error) {
+    document.getElementById('info').innerHTML =
+      'Интернет байланысын тексеріп, қайта көріңіз.';
+  }
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, function(c) {
+    return {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c];
+  });
+}
+
+document.getElementById('search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchPlace();
+});
+</script>
+
+</body>
+</html>
